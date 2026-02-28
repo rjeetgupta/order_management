@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OMS · Order Management System</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="header">
+    <div class="header-logo">
+      <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
+        <rect x="0" y="0" width="10" height="10" fill="#e84c3d"/>
+        <rect x="12" y="0" width="10" height="10" fill="#f5f3ee" opacity="0.5"/>
+        <rect x="0" y="12" width="10" height="10" fill="#f5f3ee" opacity="0.3"/>
+        <rect x="12" y="12" width="10" height="10" fill="#e84c3d" opacity="0.6"/>
+      </svg>
+      OMS <span class="logo-dot">·</span> Order System
+    </div>
+    <div class="header-meta">v1.0 · In-Memory · ES6+</div>
+  </header>
+
+  <!-- Stats Bar -->
+  <div class="stats-bar">
+    <div class="stat-block">
+      <div class="stat-label">Total Orders</div>
+      <div class="stat-value" id="statTotal">0</div>
+    </div>
+    <div class="stat-block">
+      <div class="stat-label">Revenue</div>
+      <div class="stat-value accent2" id="statRevenue">$0</div>
+    </div>
+    <div class="stat-block">
+      <div class="stat-label">Delivered</div>
+      <div class="stat-value accent2" id="statDelivered">0</div>
+    </div>
+    <div class="stat-block">
+      <div class="stat-label">Pending / Processing</div>
+      <div class="stat-value accent3" id="statActive">0</div>
+    </div>
+  </div>
+
+  <div class="main">
+    <!-- Sidebar: Add/Edit Form -->
+    <aside class="sidebar">
+      <div class="form-title" id="formTitleEl">
+        Add Order <span id="formModeTag">NEW</span>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="inputCustomerName">Customer Name</label>
+        <input type="text" id="inputCustomerName" class="form-input" placeholder="e.g. Rohan Mehta" />
+        <div class="error-msg" id="errCustomerName">Name is required (min 2 chars)</div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="inputAmount">Amount (USD)</label>
+        <input type="number" id="inputAmount" class="form-input" placeholder="e.g. 299.99" min="0" step="0.01" />
+        <div class="error-msg" id="errAmount">Enter a valid positive amount</div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="inputStatus">Status</label>
+        <select id="inputStatus" class="form-input">
+          <option value="pending">Pending</option>
+          <option value="processing">Processing</option>
+          <option value="shipped">Shipped</option>
+          <option value="delivered">Delivered</option>
+          <option value="cancelled">Cancelled</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="inputDate">Order Date</label>
+        <input type="date" id="inputDate" class="form-input" />
+        <div class="error-msg" id="errDate">Please select a valid date</div>
+      </div>
+
+      <button class="btn btn-primary" id="btnSubmit" onclick="handleFormSubmit()">
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor"><path d="M6 1v10M1 6h10"/></svg>
+        Add Order
+      </button>
+      <button class="btn btn-ghost" id="btnCancel" onclick="cancelEdit()" style="display:none">
+        ✕ Cancel Edit
+      </button>
+
+      <!-- Custom Impls Info -->
+      <div style="margin-top:2rem; padding-top:1rem; border-top:1px solid var(--border);">
+        <div class="form-label" style="margin-bottom:0.6rem;">Custom Implementations</div>
+        <div style="font-size:0.68rem; color:var(--muted); line-height:1.7;">
+          <div>↳ <strong>debounce(fn, delay)</strong> — search input</div>
+          <div>↳ <strong>customPromiseAll()</strong> — batch ops</div>
+          <div>↳ <strong>OrderStore</strong> — in-memory state</div>
+          <div>↳ <strong>Validators</strong> — form guards</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="content">
+      <!-- Toolbar -->
+      <div class="toolbar">
+        <div class="search-wrap">
+          <span class="search-icon">⌕</span>
+          <input
+            type="text"
+            class="search-input"
+            id="searchInput"
+            placeholder="Search by customer name or ID..."
+            oninput="handleSearchInput(this.value)"
+          />
+        </div>
+
+        <select class="filter-select" id="filterSelect" onchange="handleFilterChange(this.value)">
+          <option value="all">All Statuses</option>
+          <option value="pending">Pending</option>
+          <option value="processing">Processing</option>
+          <option value="shipped">Shipped</option>
+          <option value="delivered">Delivered</option>
+          <option value="cancelled">Cancelled</option>
+        </select>
+
+        <button class="sort-btn" id="sortBtn" onclick="toggleSort()">
+          <span>Sort by Date</span>
+          <span id="sortIcon">↕</span>
+        </button>
+
+        <button class="sort-btn" onclick="handleBatchDemo()" title="Runs customPromiseAll() demo">
+          ⚡ Batch
+        </button>
+      </div>
+
+      <!-- Orders Table -->
+      <div class="orders-header">
+        <div class="orders-count" id="ordersCount">0 orders</div>
+      </div>
+
+      <div class="table-wrap">
+        <div class="table-head">
+          <div>ID</div>
+          <div>Customer</div>
+          <div style="text-align:right">Amount</div>
+          <div>Status</div>
+          <div>Date</div>
+          <div style="text-align:right">Actions</div>
+        </div>
+        <div id="ordersBody">
+          <!-- rows injected here -->
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div class="modal-overlay" id="deleteModal">
+    <div class="modal">
+      <div class="modal-title">Delete Order?</div>
+      <div class="modal-desc" id="deleteModalDesc">This action cannot be undone.</div>
+      <div class="modal-actions">
+        <button class="btn btn-cancel" onclick="closeDeleteModal()">Cancel</button>
+        <button class="btn btn-danger" id="confirmDeleteBtn">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+</body>
+</html>
