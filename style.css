@@ -108,7 +108,7 @@ h3,
 }
 
 .stat-value {
-    font-family: "Syne", sans-serif;
+    font-family: sans-serif;
     font-size: 1.8rem;
     font-weight: 800;
     color: var(--paper);
